@@ -1,0 +1,21 @@
+{
+  "manifest_version": 3,
+  "name": "海斗年度回顾 · 免登录版",
+  "version": "2.1.0",
+  "description": "输入一个国服游戏 ID，通过海斗实验室公开的年报页面生成本机回顾。",
+  "minimum_chrome_version": "116",
+  "action": {"default_title":"海斗年度回顾"},
+  "icons":{"128":"icon.png"},
+  "background":{"service_worker":"open.js"},
+  "content_scripts":[{
+    "matches":["https://www.haidoulab.cn/jicha/report*"],
+    "js":["public-report.js","read.js"],
+    "all_frames":false,
+    "run_at":"document_idle"
+  }],
+  "sandbox":{"pages":["viewer.html"]},
+  "content_security_policy":{
+    "extension_pages":"script-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'self'; connect-src 'self'",
+    "sandbox":"sandbox allow-scripts allow-downloads allow-modals; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; connect-src 'none'; img-src data:; media-src blob: data:; font-src data:; style-src 'unsafe-inline'"
+  }
+}

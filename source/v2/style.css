@@ -1,0 +1,369 @@
+/* 雪桥回顾 · The reader runs in its own shadow tree. */
+:host {
+  display: block;
+  color-scheme: light;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+h1, h2, h3, h4, p, figure { margin: 0 }
+.srOnly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.stage {
+  --ink: #201334;
+  --accent: #3e209d;
+  --sky: #d5c6ff;
+  --floor: #c4aff9;
+  --muted: color-mix(in srgb, var(--ink) 76%, var(--sky));
+  --rule: color-mix(in srgb, var(--ink) 21%, transparent);
+  --body: InterTight, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --display: InterTight, ImpactSC, "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  --bleed: clamp(32px, 5vw, 120px);
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--sky);
+  color: var(--ink);
+  font: 16px/1.56 var(--body);
+  overflow: clip;
+  overscroll-behavior-x: contain;
+  transition: background-color .35s, color .35s;
+}
+/* Keep opening and closing frames lilac. Each story has its own paper color. */
+.stage:is([data-chapter="summary"],[data-chapter="form"],[data-chapter="guests"],[data-chapter="roster"],[data-chapter="meet"]) {
+  --ink: #132545;
+  --accent: #183eaa;
+  --sky: #c1dfff;
+  --floor: #a9cefc;
+}
+.stage:is([data-chapter="dream"],[data-chapter="timing"],[data-chapter="burst"]) {
+  --ink: #391925;
+  --accent: #a4312a;
+  --sky: #ffd7c2;
+  --floor: #ffbea2;
+}
+.stage:is([data-chapter="style"],[data-chapter="calendar"],[data-chapter="guard"]) {
+  --ink: #0e3237;
+  --accent: #075f52;
+  --sky: #bdefde;
+  --floor: #9adfcb;
+}
+.stage:is([data-chapter="penta"],[data-chapter="high"],[data-chapter="output"],[data-chapter="fight"]) {
+  --ink: #32152d;
+  --accent: #a01954;
+  --sky: #fbc9de;
+  --floor: #f4accb;
+}
+.stage:is([data-chapter="lucky"],[data-chapter="mates"]) {
+  --ink: #332332;
+  --accent: #8e3b18;
+  --sky: #ffe6a8;
+  --floor: #f9d588;
+}
+button, input { font: inherit; color: inherit }
+button {
+  position: relative;
+  cursor: pointer;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  gap: .55em;
+  line-height: 1.3;
+  font-weight: 650;
+  touch-action: manipulation;
+  transition: color .17s, background .17s, transform .17s, box-shadow .17s;
+}
+button:disabled { cursor: default; opacity: .39 }
+button:focus-visible, summary:focus-visible, a:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+}
+button svg {
+  display: block;
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+button:active:not(:disabled) { transform: translateY(1px) }
+.book {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 2048px);
+  min-height: 100vh;
+  min-height: 100svh;
+  margin: auto;
+  padding-inline: var(--bleed);
+  position: relative;
+}
+header, footer, .row, .brand, .tools, .caption, .slip > div, .chapter, #route, .invitation, .actions, .viewerCaption {
+  display: flex;
+  align-items: center;
+}
+header, footer, .row, .caption, .slip > div, .viewerCaption { justify-content: space-between }
+header { min-height: clamp(58px, 9.8svh, 108px); gap: 12px; z-index: 1 }
+.logo {
+  gap: .5em;
+  font: 900 clamp(19px, 1.53vw, 25px)/1 var(--display);
+  letter-spacing: -.035em;
+}
+.logo img { width: 2.03em; transform: rotate(-8deg) }
+#edition {
+  margin-left: 1.15em;
+  padding-left: 1.15em;
+  border-left: 1px solid var(--rule);
+  color: var(--muted);
+  font: 600 clamp(13px, 1.05vw, 17px)/1.15 var(--body);
+}
+.tools { gap: clamp(22px, 2.6vw, 48px) }
+.tools button { min-height: 42px; font-size: clamp(14px, 1.07vw, 18px); gap: .5em }
+#mute[aria-pressed="false"]::before {
+  content: "";
+  position: absolute;
+  width: 1.47em;
+  left: -.1em;
+  top: 50%;
+  height: 2px;
+  background: currentColor;
+  box-shadow: 0 1px 0 var(--sky);
+  transform: rotate(-48deg);
+}
+#mute.on svg { color: var(--accent) }
+main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 0 auto;
+  padding-block: clamp(18px, 3svh, 65px);
+  touch-action: pan-y pinch-zoom;
+}
+section {
+  display: grid;
+  align-items: center;
+  justify-content: space-between;
+  grid-template-columns: minmax(0, 46.5%) minmax(0, 46%);
+  width: min(100%, 158svh, 1550px);
+  min-width: 0;
+  margin: auto;
+}
+.primary, #forward {
+  background: var(--ink);
+  color: #fff;
+  padding: .9em 1.45em;
+  border-radius: 12px;
+  gap: 1.3em;
+  font-size: clamp(15px, 1.18vw, 19px);
+  white-space: nowrap;
+}
+.primary svg, #forward svg, #prev svg { width: 1.4em; height: 1.4em }
+#prev svg { transform: rotate(180deg) }
+footer {
+  position: relative;
+  isolation: isolate;
+  min-height: clamp(72px, 10.8svh, 126px);
+  gap: 20px;
+  padding: 15px 0;
+}
+footer::before, .shelf::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw;
+  background: var(--floor);
+  border-top: solid 2px var(--accent);
+  z-index: -1;
+  pointer-events: none;
+}
+.turn { font-size: clamp(14px, 1.12vw, 18px); min-height: 42px; white-space: nowrap }
+#route { gap: 2px; position: absolute; left: 50%; transform: translateX(-50%) }
+#route button { min-height: 44px; padding-inline: 2px }
+#route button i {
+  height: 4px;
+  width: clamp(15px, 1.75vw, 38px);
+  background: var(--rule);
+  border-radius: 2px;
+  transition: background .18s;
+}
+#route button[aria-current="page"] i { background: var(--accent) }
+#route span { font-weight: 720; font-variant-numeric: tabular-nums; margin-left: 1.25em; letter-spacing: .05em; white-space: nowrap }
+[data-page="0"] main { padding: 0 }
+[data-page="0"] footer { display: none }
+
+/* The year meets the horizon. The second SVG mirrors the exact same glyphs. */
+#cover {
+  align-self: stretch;
+  width: 100%;
+  margin: 0;
+  grid-template-columns: 53.1% 42.2%;
+  grid-template-rows: 1fr auto auto;
+  grid-template-areas: "hello art" "year art" "shelf shelf";
+  isolation: isolate;
+}
+.hello {
+  grid-area: hello;
+  align-self: center;
+  padding-block: clamp(22px, 4vh, 70px) clamp(32px, 6.3vh, 110px);
+}
+h1, h2, h3 {
+  font: 900 1em/1.1 var(--display);
+  letter-spacing: -.028em;
+}
+h1 {
+  font-size: min(7.15vw, 12.7svh, 148px);
+  margin-left: -.04em;
+  white-space: nowrap;
+  letter-spacing: -.032em;
+}
+.group .hello { padding-block: 2svh 3svh }
+.group h1 { font-size: min(6.25vw, 10.6svh, 130px) }
+.hello h2 {
+  margin-top: clamp(16px, 3.1svh, 42px);
+  font: 550 clamp(18px, 1.65vw, 32px)/1.42 var(--body);
+  letter-spacing: -.015em;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.group .hello h2 { margin-top: clamp(12px, 2.1svh, 27px) }
+.hello h2 span { font-weight: 750; color: var(--ink) }
+.hello h2 b { font-weight: 820; color: var(--ink); font-size: 1.09em }
+.hello h2 i {
+  display: inline-block;
+  width: .28em;
+  height: .28em;
+  vertical-align: .22em;
+  margin: 0 .77em;
+  border-radius: 50%;
+  background: currentColor;
+}
+.imprint {
+  grid-area: year;
+  align-self: end;
+  position: relative;
+  width: min(100%, 100svh);
+  pointer-events: none;
+  z-index: 1;
+  user-select: none;
+}
+.imprint svg { display: block; width: 100%; overflow: visible }
+.imprint text {
+  font: 900 334px InterTight, sans-serif;
+  letter-spacing: -.044em;
+  fill: var(--accent);
+}
+.reflection {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto;
+  transform: scaleY(-1);
+  opacity: .42;
+  -webkit-mask-image: linear-gradient(to top, black 0%, #0004 43%, transparent 85%);
+  mask-image: linear-gradient(to top, black 0%, #0004 43%, transparent 85%);
+}
+.coverArt {
+  grid-area: art;
+  width: 100%;
+  max-width: 80svh;
+  justify-self: center;
+  padding: 6% 0 3%;
+}
+.coverArt .photo { transform: rotate(4deg) }
+.coverArt .sticker { width: 25%; right: -6%; bottom: -8% }
+.shelf {
+  grid-area: shelf;
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+  min-height: clamp(125px, 26svh, 445px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.shelf::before { border-width: clamp(2px, .21vw, 4px) }
+.invitation { width: 43%; justify-content: space-between; gap: 16px; padding: 18px 0 }
+.date {
+  font-size: clamp(15px, 1.24vw, 24px);
+  letter-spacing: .01em;
+  color: var(--muted);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+}
+#start {
+  font-size: clamp(17px, 1.35vw, 25px);
+  padding: .94em 1.42em;
+  border-radius: .68em;
+  background: var(--accent);
+}
+.quick, .actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.quick { margin: 14px 0 7px }
+.quick:empty, #groupTools:empty { display: none }
+.quick button:not(.more) {
+  min-height: 35px;
+  padding: 7px 15px;
+  font-size: 14px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+}
+.quick button[aria-pressed="true"] { color: var(--sky); background: var(--ink) }
+.quick .more { margin: 0 0 0 .6em }
+#groupTools small { font-size: 13px }
+
+/* Navigation and art viewer */
+dialog {
+  width: min(570px, 93vw);
+  max-height: 90svh;
+  padding: 30px;
+  background: #fcfbff;
+  color: var(--ink);
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 25px 100px #0f102b33;
+  overscroll-behavior: contain;
+}
+dialog::backdrop { background: #170f31a8; backdrop-filter: blur(10px) }
+dialog h3 { font-size: 30px }
+#close, .dismiss { width: 38px; height: 38px; border-radius: 50%; background: var(--sky) }
+dialog nav { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 22px 0 }
+nav button {
+  padding: 12px;
+  font-size: 14px;
+  text-align: left;
+  border-radius: 8px;
+  justify-content: flex-start;
+}
+nav button b { font-weight: 750; color: var(--accent); margin-right: .5em }
+nav svg { margin-left: auto }
+nav [aria-current="page"], .tracks [aria-pressed="true"] { background: var(--sky) }
+.tracks { display: flex; gap: 7px }
+.tracks button { flex: 1; min-height: 44px; padding: 9px 5px; font-size: 13px; border: 1px solid var(--rule); border-radius: 8px }
+dialog label { display: flex; gap: 18px; align-items: center; font-size: 14px; margin: 18px 0 }
+input { flex: 1; accent-color: var(--accent) }
+dialog p, dialog details { color: var(--muted); font-size: 13px; line-height: 1.7; margin-top: 12px }
+pre { white-space: pre-wrap; overflow-wrap: anywhere }
+summary { cursor: pointer }
+a { color: var(--accent) }
+#viewer { width: fit-content; max-width: 94vw; padding: 0; border-radius: 12px; overflow: hidden }
+#viewer img { display: block; width: auto; height: auto; max-width: 94vw; max-height: 76svh; margin-inline: auto }
+.viewerCaption { font-weight: 750; gap: 18px; padding: 11px 20px; min-height: 58px; font-size: 16px }
+#nextArt { white-space: nowrap; font-size: 14px }
+.dismiss { position: absolute; right: 14px; top: 14px; z-index: 2; background: #fffd }
+#status:not(:empty) {
+  position: fixed;
+  inset: auto auto 10% 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: white;
+  padding: 11px 19px;
+  border-radius: 9px;
+  font-size: 14px;
+  z-index: 3;
+}
